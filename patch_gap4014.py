@@ -9,20 +9,20 @@ TARGET = "main.py"
 BACKUP = "main.py.bak_gap4014"
 MARK = "gap4014"
 
-OLD_RETRY = """            if attempt < 4 and \"-4014\" in str(e) and lim_d > tick_d:
-                lim_d = (lim_d - tick_d) if side == \"BUY\" else (lim_d + tick_d)
-                logger.info(f\"\U0001f4cf tick retry {symbol} | trigger={trig_s} limit={format(lim_d, 'f')}\")
+OLD_RETRY = """            if attempt < 4 and "-4014" in str(e) and lim_d > tick_d:
+                lim_d = (lim_d - tick_d) if side == "BUY" else (lim_d + tick_d)
+                logger.info(f"📏 tick retry {symbol} | trigger={trig_s} limit={format(lim_d, 'f')}")
                 continue
 """
 
-NEW_RETRY = """            if attempt < 4 and \"-4014\" in str(e) and trig_d > tick_d:
-                jump = max(tick_d * 5, (trig_d * Decimal(\"0.0025\")).quantize(tick_d, rounding=ROUND_UP))
+NEW_RETRY = """            if attempt < 4 and "-4014" in str(e) and trig_d > tick_d:
+                jump = max(tick_d * 5, (trig_d * Decimal("0.0025")).quantize(tick_d, rounding=ROUND_UP))
                 if jump < tick_d:
                     jump = tick_d
-                lim_d = (lim_d - jump) if side == \"BUY\" else (lim_d + jump)
+                lim_d = (lim_d - jump) if side == "BUY" else (lim_d + jump)
                 if lim_d <= 0:
                     lim_d = tick_d
-                if side == \"BUY\":
+                if side == "BUY":
                     lim_d = lim_d.quantize(tick_d, rounding=ROUND_DOWN)
                     if lim_d >= trig_d:
                         lim_d = trig_d - tick_d
@@ -31,7 +31,7 @@ NEW_RETRY = """            if attempt < 4 and \"-4014\" in str(e) and trig_d > t
                     if lim_d <= trig_d:
                         lim_d = trig_d + tick_d
                 logger.info(
-                    f\"\U0001f4cf gap retry {symbol} | trigger={trig_s} limit={format(lim_d, 'f')} jump={format(jump, 'f')}\"
+                    f"📏 gap retry {symbol} | trigger={trig_s} limit={format(lim_d, 'f')} jump={format(jump, 'f')}"
                 )
                 continue
 """
@@ -56,8 +56,8 @@ async def _bank_rejected_lock(symbol: str, trade: dict, side: str, current_r: fl
             trades.pop(symbol, None)
         clear_symbol_occupancy(symbol, force=True, reason="LOCK_REJECT")
         update_online_adaptation(closed_r, str(trade.get("strategy") or ""), trade=trade)
-        logger.info(f"\u26a1 Lock reject close {symbol} | {label} | R={closed_r:.2f}")
-        await send_telegram(f"\u26a1 Lock reject close {symbol} | {label} | R={closed_r:.2f}")
+        logger.info(f"⚡ Lock reject close {symbol} | {label} | R={closed_r:.2f}")
+        await send_telegram(f"⚡ Lock reject close {symbol} | {label} | R={closed_r:.2f}")
     except Exception as e:
         logger.warning(f"Lock reject close {symbol}: {e}")
     finally:
@@ -70,7 +70,7 @@ async def _bank_rejected_lock(symbol: str, trade: dict, side: str, current_r: fl
 def fail(msg):
     shutil.copy2(BACKUP, TARGET)
     print(msg)
-    print(f"restored from {BACKUP} \u2014 bot file was not changed")
+    print(f"restored from {BACKUP} — bot file was not changed")
 
 
 def swap_skip(text, seconds, warning, counter, label):
@@ -112,7 +112,7 @@ def main():
     text = text.replace(OLD_RETRY, NEW_RETRY, 1)
     text, n_profit = swap_skip(
         text, 20,
-        "\u26a0\ufe0f Profit lock skipped {symbol} \u2014 retry in 20s",
+        "⚠️ Profit lock skipped {symbol} — retry in 20s",
         "_plock_reject", "profit lock",
     )
     if text is None:
@@ -120,7 +120,7 @@ def main():
         return
     text, n_daily = swap_skip(
         text, 45,
-        "\u26a0\ufe0f Daily entry skipped {symbol} \u2014 retry in 45s",
+        "⚠️ Daily entry skipped {symbol} — retry in 45s",
         "_dentry_reject", "daily entry",
     )
     if text is None:
@@ -131,11 +131,12 @@ def main():
         fail(f"STOPPED helper anchor count={text.count(anchor)}")
         return
     text = text.replace(anchor, HELPER + anchor, 1)
-    text = text.replace(NEW_RETRY, NEW_RETRY + "\n", 1)
+    text = text.replace(NEW_RETRY, NEW_RETRY + "\n", 1)  # keep a unique mark nearby
     if MARK not in text:
+        # the word gap4014 is not in the code yet; stamp a comment once
         text = text.replace(
-            "\U0001f4cf gap retry",
-            "\U0001f4cf gap4014 retry",
+            "📏 gap retry",
+            "📏 gap4014 retry",
             1,
         )
     open(TARGET, "w", encoding="utf-8").write(text)
